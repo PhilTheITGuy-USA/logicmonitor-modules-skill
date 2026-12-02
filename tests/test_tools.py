@@ -487,6 +487,21 @@ def main() -> int:
     expect("planted-bug eval input fails lint", r.returncode == 1 and r.stdout.count("ERROR") >= 4
            and "inverted" in r.stdout, r.stdout)
 
+    # --allow-delete-inactive <name>: a deliberate, named opt-out for one module (the F5
+    # ConfigSource deletes a deselected file's instance at discovery, user 2026-12-02). Only the
+    # named module is let off, and it still warns.
+    with tempfile.TemporaryDirectory() as tmp:
+        x = copy.deepcopy(load(NODES)); x["activeDiscovery"]["deleteInactiveInstances"] = True
+        path = Path(tmp) / "m.json"
+        path.write_text(json.dumps(x), encoding="utf-8")
+        r = run(LINT + ["--allow-delete-inactive", x["name"], str(path)])
+        expect("lint --allow-delete-inactive <name> lets that module delete immediately, with a WARN",
+               r.returncode == 0 and any(l.strip().startswith("WARN") and "--allow-delete-inactive" in l
+                                         for l in r.stdout.splitlines()), r.stdout + r.stderr)
+        r = run(LINT + ["--allow-delete-inactive", "Some_Other_Module", str(path)])
+        expect("lint --allow-delete-inactive for another module still errors",
+               r.returncode == 1 and "deleteInactiveInstances is true" in r.stdout, r.stdout + r.stderr)
+
     with tempfile.TemporaryDirectory() as tmp:
         for name, module in module_mutations().items():
             path = Path(tmp) / "m.json"

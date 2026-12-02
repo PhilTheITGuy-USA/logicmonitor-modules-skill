@@ -84,6 +84,8 @@ class Report:
         self.label = label
         self.errors: list[str] = []
         self.warnings: list[str] = []
+        # Module names whose deleteInactiveInstances: true is deliberate (--allow-delete-inactive).
+        self.allow_delete_inactive: frozenset[str] = frozenset()
 
     def error(self, message: str) -> None:
         self.errors.append(message)
@@ -317,7 +319,10 @@ def check_active_discovery(module: dict, report: Report) -> None:
     # troubleshooter's findings, wrong where an instance disappearing is the failure.
     # autoDeleteInstances is read INVERTED on import: false ticks "Automatically Delete
     # Instances" (after 30 days) and true leaves it off [portal UI and REST, 2026-11-01].
-    if ad.get("deleteInactiveInstances"):
+    if ad.get("deleteInactiveInstances") and module.get("name") in report.allow_delete_inactive:
+        report.warn("activeDiscovery.deleteInactiveInstances is true, allowed by --allow-delete-inactive: "
+                    "an instance and its history go as soon as a successful discovery leaves it out")
+    elif ad.get("deleteInactiveInstances"):
         report.error("activeDiscovery.deleteInactiveInstances is true -- it deletes instances and "
                      "their history as soon as discovery leaves them out")
     if ad:
@@ -780,8 +785,9 @@ def check_shared_only(kind: str, module: dict, scripts: dict[str, tuple[str, str
 
 # ------------------------------------------------------------------------- main
 
-def lint(path: Path) -> Report | None:
+def lint(path: Path, allow_delete_inactive: frozenset[str] = frozenset()) -> Report | None:
     report = Report(str(path))
+    report.allow_delete_inactive = allow_delete_inactive
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as exc:
@@ -809,6 +815,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lint LogicModule JSON for silent failures.")
     parser.add_argument("paths", nargs="+")
     parser.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
+    parser.add_argument("--allow-delete-inactive", action="append", default=[], metavar="MODULE",
+                        help="module name whose deleteInactiveInstances: true is deliberate "
+                             "(a WARN instead of an ERROR); repeatable")
     args = parser.parse_args(argv)
 
     files: list[Path] = []
@@ -818,7 +827,7 @@ def main(argv: list[str] | None = None) -> int:
 
     errors = warnings = linted = 0
     for file in files:
-        report = lint(file)
+        report = lint(file, frozenset(args.allow_delete_inactive))
         if report is None:
             continue
         linted += 1

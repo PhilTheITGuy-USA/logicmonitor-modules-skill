@@ -293,6 +293,13 @@ off if you want to receive alerts for instances even if they are not present" **
 `*_Troubleshooter` without `autoDeleteInstances: false`; it warns on `false` (auto-delete on)
 elsewhere, so the choice is made on purpose, and on a missing value.
 
+The one exception is a module where leaving an instance out *means* "stop": a ConfigSource whose
+files are chosen by a property (removing a file must stop its collection, and a ConfigSource cannot
+skip an instance without storing an empty config or raising its retrieval alert). Opt that module
+out by name, `lm_lint_module.py --allow-delete-inactive <module> ...` (a WARN instead of the
+ERROR), and make its discovery exit non-zero whenever it cannot see what must always be there, so
+only a deliberate change deletes anything **inferred** (F5 BIG-IP ConfigSource, 2026-12-02).
+
 `discoveryInterval` takes only **`0m`** (on demand / property change only), **`15m`**, **`60m`**
 or **`1440m`** — not `"1d"` **[LM recipes]**; `lm_lint_module.py` errors on anything else. Use 15m
 for fast-changing sets (VMs), 1440m for slow ones (disks, certs). AD also re-runs when a resource or
