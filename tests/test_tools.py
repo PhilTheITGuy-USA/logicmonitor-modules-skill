@@ -301,6 +301,11 @@ def other_module_mutations() -> dict[str, dict]:
     m["ConfigSource display name with a hyphen before its last character"] = other_module(
         6, displayedAs="Vendor BIG-IP Configurations", collectionMethod="script",
         collectionAttrs=groovy)
+    # The portal UI's import refuses it: "Wild value as unique identifier not supported",
+    # code 1001 [portal, 2026-12-02].
+    m["ConfigSource with useWildValueAsUniqueIdentifier true"] = other_module(
+        6, collectionMethod="script", multiInstance=True, collectionAttrs=groovy,
+        useWildValueAsUniqueIdentifier=True)
     return m
 
 

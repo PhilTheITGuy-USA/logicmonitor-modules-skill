@@ -96,6 +96,8 @@ Common to all: `name`, `description`, `appliesTo`, `group`, `technicalNotes`, pl
   `displayedAs` may hold `-` only as its last character: the portal UI's import refuses
   `F5 BIG-IP Configurations` with "\"-\" is only supported for ConfigSource display name when it
   is the last char" **[portal, 2026-12-02]**; the linter errors on it. The `name` is unaffected.
+  `useWildValueAsUniqueIdentifier` must be `false`: the import refuses true with "Wild value as
+  unique identifier not supported", code 1001 **[portal, 2026-12-02]**; the linter errors on it.
 - **LogSource** — `"type": 10`, `"collectionMethod": "script"`, an **integer** `collectionInterval`
   in the template (unit unconfirmed), `"collectionAttrs": {"type": "groovy", "content": ...,
   "filterOp": "AND", "resourceMappingOp": "AND"}`, `filters`, `logFields` and **`resourceMapping`** —

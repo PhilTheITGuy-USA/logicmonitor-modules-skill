@@ -28,7 +28,8 @@ Read these before writing any module. Each one shipped broken at least once.
    bare name. Get this backwards and everything looks right except that no data is ever recorded.
    First thing to check when a batchscript module collects nothing.
 2. **The wildvalue is the instance's identity — make it stable and safe.** Set
-   `useWildValueAsUniqueIdentifier: true`. Build it from the target's own durable id, never from
+   `useWildValueAsUniqueIdentifier: true` (a ConfigSource is the exception: its import refuses
+   true, so ship false). Build it from the target's own durable id, never from
    something that moves (the host a VM currently runs on). Fold it to `[A-Za-z0-9_-]`: spaces, `:`,
    `=`, `\`, `#` are illegal, and `.` is ambiguous in BatchScript output. Changing a wildvalue scheme
    later orphans every instance and its history in every end-user portal.

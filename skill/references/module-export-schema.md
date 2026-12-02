@@ -45,7 +45,9 @@ silent-failure rules on this page and in `collector-scripting.md`.
 - `collectionMethod`: `script` or `batchscript` for Groovy.
 - `collectionInterval`: string with unit (`"3m"`, `"5m"`, `"60m"`, `"720m"`).
 - `useWildValueAsUniqueIdentifier: true` on every multiInstance module — this makes the wildvalue the
-  instance identity. Nothing in the portal warns if it's missing.
+  instance identity. Nothing in the portal warns if it's missing. **Not on a ConfigSource:** its
+  import refuses true ("Wild value as unique identifier not supported", code 1001) **[portal,
+  2026-12-02]**, so a ConfigSource ships false and relies on the wildvalue staying stable.
 - `registryMetadata` / `integrationMetadata` lineage blocks appear in published modules but are **not
   required** for import — don't fabricate them. **[portal]** Nor copy them, or `version`, or a
   datapoint's `originId`, from an export into a new module: the portal assigns those **[LM recipes]**.

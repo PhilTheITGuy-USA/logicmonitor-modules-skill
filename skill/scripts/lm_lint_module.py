@@ -775,6 +775,12 @@ def check_shared_only(kind: str, module: dict, scripts: dict[str, tuple[str, str
         report.error(f"ConfigSource displayedAs {shown!r} has a '-' before its last character -- "
                      f"the portal refuses the import (\"\\\"-\\\" is only supported for "
                      f"ConfigSource display name when it is the last char\"); drop or replace it")
+    # The portal UI's import refuses it: "Wild value as unique identifier not supported",
+    # code 1001 [portal, 2026-12-02]. Unlike a DataSource, a ConfigSource ships false.
+    if kind == "configsource" and module.get("useWildValueAsUniqueIdentifier") is True:
+        report.error("ConfigSource useWildValueAsUniqueIdentifier is true -- the portal refuses "
+                     "the import (\"Wild value as unique identifier not supported\", code 1001); "
+                     "set it false and keep the wildvalue itself stable")
     if kind in ("diagnosticsource", "remediationsource") and not isinstance(
             module.get("script"), dict):
         report.error(f"{kind} script must be {{\"type\": ..., \"content\": ...}}")
