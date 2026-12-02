@@ -93,6 +93,9 @@ Common to all: `name`, `description`, `appliesTo`, `group`, `technicalNotes`, pl
   `configChecks`. Ship at least a retrieval check — `{"type": "fetch", "name": "RetrievalTest",
   "severity": "warn", "triggerInterval": 0, "description": ""}` — and an ignore rule for volatile
   lines (timestamps) so every poll isn't a "change". Schedules: 1h default; 4h, 8h, 1d.
+  `displayedAs` may hold `-` only as its last character: the portal UI's import refuses
+  `F5 BIG-IP Configurations` with "\"-\" is only supported for ConfigSource display name when it
+  is the last char" **[portal, 2026-12-02]**; the linter errors on it. The `name` is unaffected.
 - **LogSource** — `"type": 10`, `"collectionMethod": "script"`, an **integer** `collectionInterval`
   in the template (unit unconfirmed), `"collectionAttrs": {"type": "groovy", "content": ...,
   "filterOp": "AND", "resourceMappingOp": "AND"}`, `filters`, `logFields` and **`resourceMapping`** —

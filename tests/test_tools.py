@@ -296,6 +296,11 @@ def other_module_mutations() -> dict[str, dict]:
         activeDiscovery={"discoveryMethod": "ad_script", "discoveryInterval": "60m",
                          "deleteInactiveInstances": True, "autoDeleteInstances": True,
                          "params": groovy})
+    # The portal UI's import refuses it: "\"-\" is only supported for ConfigSource display name
+    # when it is the last char" [portal, 2026-12-02].
+    m["ConfigSource display name with a hyphen before its last character"] = other_module(
+        6, displayedAs="Vendor BIG-IP Configurations", collectionMethod="script",
+        collectionAttrs=groovy)
     return m
 
 

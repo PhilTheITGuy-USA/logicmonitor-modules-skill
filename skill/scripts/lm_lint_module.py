@@ -768,6 +768,13 @@ def check_shared_only(kind: str, module: dict, scripts: dict[str, tuple[str, str
                     "for a UI import, ship the GET /setting/eventsources/{id}?format=xml shape")
     if module.get("activeDiscovery"):
         check_active_discovery(module, report)
+    # The portal UI's import refuses it: "\"-\" is only supported for ConfigSource display name
+    # when it is the last char" [portal, 2026-12-02].
+    shown = module.get("displayedAs") or ""
+    if kind == "configsource" and "-" in shown[:-1]:
+        report.error(f"ConfigSource displayedAs {shown!r} has a '-' before its last character -- "
+                     f"the portal refuses the import (\"\\\"-\\\" is only supported for "
+                     f"ConfigSource display name when it is the last char\"); drop or replace it")
     if kind in ("diagnosticsource", "remediationsource") and not isinstance(
             module.get("script"), dict):
         report.error(f"{kind} script must be {{\"type\": ..., \"content\": ...}}")
