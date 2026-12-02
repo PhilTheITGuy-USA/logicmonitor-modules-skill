@@ -297,7 +297,9 @@ The one exception is a module where leaving an instance out *means* "stop": a Co
 files are chosen by a property (removing a file must stop its collection, and a ConfigSource cannot
 skip an instance without storing an empty config or raising its retrieval alert). Opt that module
 out by name, `lm_lint_module.py --allow-delete-inactive <module> ...` (a WARN instead of the
-ERROR), and make its discovery exit non-zero whenever it cannot see what must always be there, so
+ERROR), ship it with `autoDeleteInstances: false` -- *Delete Immediately* is a sub-option of
+*Automatically Delete Instances*, which `true` imports as off, so `true` + `true` deletes nothing
+(the lint errors on that pair) -- and make its discovery exit non-zero whenever it cannot see what must always be there, so
 only a deliberate change deletes anything **inferred** (F5 BIG-IP ConfigSource, 2026-12-02).
 
 `discoveryInterval` takes only **`0m`** (on demand / property change only), **`15m`**, **`60m`**

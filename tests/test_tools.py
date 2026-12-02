@@ -491,7 +491,10 @@ def main() -> int:
     # ConfigSource deletes a deselected file's instance at discovery, user 2026-12-02). Only the
     # named module is let off, and it still warns.
     with tempfile.TemporaryDirectory() as tmp:
-        x = copy.deepcopy(load(NODES)); x["activeDiscovery"]["deleteInactiveInstances"] = True
+        # Delete Immediately is a sub-option of Automatically Delete Instances, which the import
+        # reads inverted: it needs autoDeleteInstances false as well.
+        x = copy.deepcopy(load(NODES))
+        x["activeDiscovery"].update(deleteInactiveInstances=True, autoDeleteInstances=False)
         path = Path(tmp) / "m.json"
         path.write_text(json.dumps(x), encoding="utf-8")
         r = run(LINT + ["--allow-delete-inactive", x["name"], str(path)])
@@ -501,6 +504,17 @@ def main() -> int:
         r = run(LINT + ["--allow-delete-inactive", "Some_Other_Module", str(path)])
         expect("lint --allow-delete-inactive for another module still errors",
                r.returncode == 1 and "deleteInactiveInstances is true" in r.stdout, r.stdout + r.stderr)
+        x["activeDiscovery"]["autoDeleteInstances"] = True
+        path.write_text(json.dumps(x), encoding="utf-8")
+        r = run(LINT + ["--allow-delete-inactive", x["name"], str(path)])
+        expect("lint --allow-delete-inactive still errors when autoDeleteInstances true leaves auto-delete off",
+               r.returncode == 1 and any(l.strip().startswith("ERROR") and "autoDeleteInstances" in l
+                                         for l in r.stdout.splitlines()), r.stdout + r.stderr)
+        x = copy.deepcopy(load(NODES))
+        path.write_text(json.dumps(x), encoding="utf-8")
+        r = run(LINT + ["--allow-delete-inactive", x["name"], str(path)])
+        expect("lint --allow-delete-inactive on a module that does not delete immediately adds no WARN",
+               r.returncode == 0 and "--allow-delete-inactive" not in r.stdout, r.stdout + r.stderr)
 
     with tempfile.TemporaryDirectory() as tmp:
         for name, module in module_mutations().items():

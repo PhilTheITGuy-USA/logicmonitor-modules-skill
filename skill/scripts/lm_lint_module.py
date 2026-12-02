@@ -322,6 +322,12 @@ def check_active_discovery(module: dict, report: Report) -> None:
     if ad.get("deleteInactiveInstances") and module.get("name") in report.allow_delete_inactive:
         report.warn("activeDiscovery.deleteInactiveInstances is true, allowed by --allow-delete-inactive: "
                     "an instance and its history go as soon as a successful discovery leaves it out")
+        # Delete Immediately is a sub-option of Automatically Delete Instances, and true is read
+        # as that box OFF: the pair deletes nothing.
+        if ad.get("autoDeleteInstances") is not False:
+            report.error("activeDiscovery.deleteInactiveInstances is true but autoDeleteInstances is not "
+                         "false -- the import reads autoDeleteInstances inverted, so Automatically Delete "
+                         "Instances lands OFF and nothing is ever deleted; set autoDeleteInstances false")
     elif ad.get("deleteInactiveInstances"):
         report.error("activeDiscovery.deleteInactiveInstances is true -- it deletes instances and "
                      "their history as soon as discovery leaves them out")
