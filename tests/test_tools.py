@@ -226,6 +226,26 @@ def dashboard_corpus_values() -> dict[str, dict]:
     return m
 
 
+def dashboard_category_filters() -> dict[str, tuple[dict, bool]]:
+    """Device filters on system.categories: a WARN on systemProperties, none on customProperties."""
+    tier1 = json.loads(DASHBOARD.read_text(encoding="utf-8"))
+    m = {}
+    for bucket, warns in (("systemProperties", True), ("customProperties", False)):
+        value = f'{bucket}.name:"system.categories",{bucket}.value~"Acme"'
+        x = copy.deepcopy(tier1)
+        x["widgetTokens"] = [*(x.get("widgetTokens") or []), {"name": "DeviceFilter", "value": value}]
+        m[f"{bucket} in a token"] = (x, warns)
+        x = copy.deepcopy(tier1)
+        bottom = max(w["position"]["row"] + w["position"]["sizey"] for w in x["widgets"])
+        x["widgets"].append({
+            "position": {"col": 1, "sizex": 12, "row": bottom, "sizey": 4},
+            "config": {"type": "text", "name": "Custom", "description": "", "interval": 3,
+                       "timescale": "day", "theme": x["widgets"][0]["config"]["theme"], "version": 2,
+                       "displaySettings": {}, "content": f"<script>const F = '{value}';</script>"}})
+        m[f"{bucket} in a text widget"] = (x, warns)
+    return m
+
+
 SNIPPET_BOOTSTRAP_UNBOUND = (
     "import com.santaba.agent.groovy.utils.GroovyScriptHelper as GSH\n"
     "import com.logicmonitor.mod.Snippets\n"
@@ -560,6 +580,12 @@ def main() -> int:
             r = run(DASH + [str(path), "--modules", str(GOOD)])
             expect(f"dashboard check warns but passes: {name}",
                    r.returncode == 0 and "WARN" in r.stdout, r.stdout)
+        for name, (dash, warns) in dashboard_category_filters().items():
+            path = Path(tmp) / "d.json"
+            path.write_text(json.dumps(dash), encoding="utf-8")
+            r = run(DASH + [str(path), "--modules", str(GOOD)])
+            expect(f"dashboard check {'warns on' if warns else 'accepts'} a category filter: {name}",
+                   r.returncode == 0 and ("lists under customProperties" in r.stdout) == warns, r.stdout)
         for name, dash in dashboard_portal_export_keys().items():
             path = Path(tmp) / "d.json"
             path.write_text(json.dumps(dash), encoding="utf-8")

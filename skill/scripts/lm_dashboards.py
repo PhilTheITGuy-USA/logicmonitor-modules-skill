@@ -476,6 +476,11 @@ class Dashboard:
 
 # ------------------------------------------------------------------- validation
 
+# In a widget's script or a dashboard token. REST v3 lists system.categories under
+# customProperties, so this filter finds no device and reports no error [portal, 2026-12-10].
+CATEGORY_FILTER_WRONG_LIST = re.compile(r'systemProperties\.name:\s*"system\.categories"')
+
+
 def check_dashboard(label: str, dashboard: dict,
                     modules: dict[str, set[str]] | None,
                     warnings: list[str] | None = None) -> list[str]:
@@ -498,6 +503,15 @@ def check_dashboard(label: str, dashboard: dict,
     if len(description) > DESCRIPTION_MAX_CHARS:
         problems.append(f"{label}: description is {len(description)} characters; the "
                         f"portal truncates past {DESCRIPTION_MAX_CHARS} without saying so")
+
+    texts = [(f"token {t.get('name')!r}", t.get("value")) for t in dashboard.get("widgetTokens") or []]
+    texts += [(repr(w["config"].get("name")), w["config"].get("content"))
+              for w in dashboard.get("widgets", []) if "config" in w]
+    for where, text in texts:
+        if isinstance(text, str) and CATEGORY_FILTER_WRONG_LIST.search(text):
+            warnings.append(f"{label}: {where} filters devices on systemProperties for "
+                            f"system.categories, which REST v3 lists under customProperties; "
+                            f"the filter matches nothing and reports no error")
 
     for widget in dashboard.get("widgets", []):
         if "config" not in widget or "position" not in widget:

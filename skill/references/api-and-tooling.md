@@ -35,6 +35,12 @@ def lm_request(portal, access_id, access_key, method, path, body="", params=None
   **A filter on a field the endpoint does not support can be ignored silently:** `monitorObjectId`
   on `/alert/alerts` returned the same alerts for a resource that does not exist. Test a filter
   with a value that must match nothing before relying on it **[portal, 2026-11-05]**.
+- **Filtering devices by category [portal, 2026-12-10]:** `/device/devices` (v3) lists
+  `system.categories` under `customProperties`, not `systemProperties`, despite the name. So
+  `customProperties.name:"system.categories",customProperties.value~"<Category>"` matches, and the
+  same filter on `systemProperties` returns `total: 0` with no error. Read one device and see which
+  property list holds a name before filtering on it. A fallback such as `displayName~` hides the
+  mistake.
 - **Alert routing [portal, 2026-11-05]:** an alert rule's `datasource` matches a DataSource's
   **display name**; the module name falls through to the next rule with no error. An alert's
   `resourceTemplateName` is that display name too, and `receivedList` shows whether it was delivered.
